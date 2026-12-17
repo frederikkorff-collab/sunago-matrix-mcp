@@ -8,6 +8,49 @@ its version in `serverInfo`; the current version is **0.3.0**.
 Anything that removes a tool, renames one, or narrows what a tool is allowed to do is a
 **breaking change** and is called out as one. Adding a tool is not.
 
+## 2026-12-17
+
+The catalogue and these pages were regenerated from the server. The server is now at 106 tools:
+33 read, 73 can write.
+
+### Added
+
+- **`approvals_get`**, what waits for your approval, as on the Approvals page: submitted time,
+  expenses and time off requests, with counts.
+- **`timeoff_get`**, one employee's time off requests and balances.
+- **`crm_get_pipelines`**, the workspace's lead and deal pipelines with their stages in order.
+
+### Changed
+
+- **Project money follows the Projects right of your role.** Seven tools read project money and
+  need Money for your role in Settings > Roles and permissions > Project management. Fifteen
+  change it and need Money or Create and manage projects. Before, eight tools sat behind
+  `finance.view`, `finance.create` or `finance.edit`. One tool,
+  `projects_delete_billing_milestone`, still needs `finance.edit`, and now needs Money as well.
+  31 tools check the Projects right in all, and TOOLS.md shows the requirement for each.
+- **Three more deletes need a confirmation phrase.** `projects_delete_document`,
+  `projects_delete_material` and `projects_delete_external_service` now refuse to run until a
+  human supplies one. All thirteen permanent deletes do (10 before). `notifications_delete` asks
+  only when it deletes several at once.
+- **`timelog_recalculate_cost` is admin only.** It needed `time.approve` before. Thirteen tools
+  are now restricted to workspace admins (12 before).
+- **`hr_update_employee` no longer takes `is_admin`.** It changes a role, and a role marked as
+  admin gives administrator rights. Role, email, first name and last name can be changed by
+  workspace admins only.
+- **`reports_get` leaves out cost per hour and monetary loss** for employees whose cost price your
+  role may not see in Matrix.
+- **The destructive hint is on all 23 tools that overwrite or unlink existing data**, such as the
+  update tools, not only on the deletes. 41 tools carry it now, 18 of them deletes.
+- **`hr_get_employees` returns `weekly_hours`**, and the starter prompt `log-time` is now titled
+  Register time.
+- **Documentation.** README.md, PERMISSIONS.md, QUICKSTART.md and TOOLS.md describe the above.
+  TOOLS.md has a new Project right column.
+
+### Removed
+
+- **Breaking: `tool_search` and `tool_invoke`** are no longer published, so the Meta group is
+  gone. Every other tool is called by its own name.
+
 ## [Unreleased]
 
 ### Added

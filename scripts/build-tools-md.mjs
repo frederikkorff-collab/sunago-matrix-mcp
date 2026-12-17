@@ -24,7 +24,9 @@ const access = (t) => (t.readOnly ? "read" : "write");
 
 function flags(t) {
   const out = [];
-  if (t.destructive) out.push("deletes");
+  if (t.deletion === "soft") out.push("deletes, recoverable for 30 days");
+  else if (t.deletion === "permanent") out.push("deletes permanently");
+  else if (t.destructive) out.push("overwrites or unlinks");
   if (t.needsAdmin) out.push("admin only");
   if (t.needsConfirmation) out.push("confirmation required");
   return out.join(", ");
@@ -38,6 +40,35 @@ function permissions(t) {
   return t.permissions.map((p) => `\`${p.feature}.${p.action}\``).join(", ");
 }
 
+/* The Projects right of a role (Settings > Roles and permissions > Project management). */
+const OPTION = {
+  documents: "Documents",
+  team: "Team",
+  status: "Status",
+  customer: "Customer access",
+  plan: "Plan",
+  money: "Money",
+};
+function requirementWords(r) {
+  if (r === "manage") return "Create and manage projects";
+  if (r === "money.view") return "Money at View or more";
+  if (r === "hours.view") return "an option that shows hours, at View or more";
+  if (r === "open") return "a role that opens the project";
+  const [option, level] = r.split(".");
+  if (level === "edit" && OPTION[option]) return `${OPTION[option]} at Edit`;
+  throw new Error(`Unknown project right "${r}" in data/tools.json`);
+}
+function projectRights(t) {
+  const reqs = t.projectRights ?? [];
+  if (!reqs.length) return "";
+  const words = reqs.map((alts) => {
+    const text = alts.map(requirementWords).join(" or ");
+    return reqs.length > 1 && alts.length > 1 ? `(${text})` : text;
+  });
+  return words.join(" and ");
+}
+
+const adminOnly = data.tools.filter((t) => t.needsAdmin).length;
 const lines = [];
 
 lines.push("# Tool reference");
@@ -52,15 +83,28 @@ lines.push("| --- | --- |");
 lines.push(`| Tools | ${data.counts.total} |`);
 lines.push(`| Read-only | ${data.counts.readOnly} |`);
 lines.push(`| Can write | ${data.counts.write} |`);
-lines.push(`| Can delete | ${data.counts.destructive} |`);
+lines.push(`| Can delete, recoverable for 30 days | ${data.counts.softDelete} |`);
+lines.push(`| Can delete, permanent | ${data.counts.permanentDelete} |`);
+lines.push(`| Overwrite or unlink existing data | ${data.counts.destructive - data.counts.softDelete - data.counts.permanentDelete} |`);
 lines.push(`| Require a confirmation phrase | ${data.counts.needsConfirmation} |`);
+lines.push(`| Restricted to workspace admins | ${adminOnly} |`);
 lines.push(`| Behind a finance permission | ${data.counts.financeGated} |`);
+lines.push(`| Behind a project right | ${data.counts.projectRightGated} |`);
+lines.push(
+  `| Read or change project money | ${data.counts.projectMoneyGated} (${data.counts.projectMoneyRead} read, ${data.counts.projectMoneyWrite} change) |`,
+);
 lines.push("");
 lines.push(
-  "The **Permission** column is the check the handler runs before it does anything. " +
-    "It is the same permission the SUNAGO Matrix interface checks, so a tool can do exactly " +
-    "what the signed-in user can already do by hand and nothing more. " +
-    "Tools listing `none` are gated by row-level security alone: they act only on the caller's own records.",
+  "The **Permission** column is the feature permission the handler checks before it does anything, " +
+    "the same permission the SUNAGO Matrix interface checks. " +
+    "The **Project right** column is the Projects right of your role, set in " +
+    "Settings > Roles and permissions > Project management. When it lists several requirements, " +
+    "all of them must hold, and \"or\" inside one requirement means any one is enough. " +
+    "A workspace admin passes all of them, as in the app. " +
+    "Where the Permission column says `none` and the Project right column is empty, the handler checks no feature permission itself: " +
+    "the database applies row-level security and the app's own rules as you, " +
+    "so the tool reaches what you can reach in Matrix. " +
+    "Tools marked admin only refuse everyone who is not a workspace admin.",
 );
 lines.push("");
 lines.push("## Contents");
@@ -76,11 +120,11 @@ for (const g of data.groups) {
   lines.push("");
   lines.push(g.blurb);
   lines.push("");
-  lines.push("| Tool | Access | Permission | Notes |");
-  lines.push("| --- | --- | --- | --- |");
+  lines.push("| Tool | Access | Permission | Project right | Notes |");
+  lines.push("| --- | --- | --- | --- | --- |");
   for (const t of tools) {
     lines.push(
-      `| \`${t.name}\` | ${access(t)} | ${permissions(t)} | ${flags(t) || ""} |`,
+      `| \`${t.name}\` | ${access(t)} | ${permissions(t)} | ${projectRights(t)} | ${flags(t) || ""} |`,
     );
   }
   lines.push("");

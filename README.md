@@ -5,7 +5,7 @@
 A remote [Model Context Protocol](https://modelcontextprotocol.io) server for
 [SUNAGO Matrix](https://sunago-matrix.com), the professional services automation platform for
 consulting and engineering firms. It exposes projects, CRM, tasks, timesheets, expenses, resource
-planning, HR and reporting as **105 tools**, so you can ask an AI assistant about your own
+planning, HR and reporting as **106 tools**, so you can ask an AI assistant about your own
 business instead of exporting a spreadsheet.
 
 ```
@@ -20,7 +20,7 @@ sign in, and every call runs as you, under your own permissions.
 | **Endpoint** | `https://sunago-matrix.com/mcp` |
 | **Transport** | Streamable HTTP |
 | **Auth** | OAuth 2.1, discovered from RFC 9728 protected-resource metadata |
-| **Tools** | 105 (31 read-only, 74 can write) |
+| **Tools** | 106 (33 read-only, 73 can write) |
 | **Prompts** | 4 |
 | **Registry name** | `com.sunago-matrix/matrix` |
 | **Product page** | [AI project management](https://sunago-matrix.com/ai-project-management) |
@@ -83,7 +83,7 @@ allowed to attempt.
 - *Add a risk to the Aarhus rollout: the client's test environment is not ready.*
 
 Four named prompts ship with the server, so a client can offer these without anyone knowing a
-tool name: **what is waiting on me**, **project status**, **log time** and **ready to invoice**.
+tool name: **what is waiting on me**, **project status**, **register time** and **ready to invoice**.
 
 Two conveniences worth knowing about:
 
@@ -97,15 +97,17 @@ Two conveniences worth knowing about:
 
 ## The tools
 
-105 tools across the product. Full reference with the permission behind each one:
+106 tools across the product. Full reference with the permission behind each one:
 **[TOOLS.md](TOOLS.md)**.
 
 | Area | Tools | What it covers |
 | --- | --- | --- |
 | [Projects](TOOLS.md#projects) | 39 | Projects, team, materials, external services, risks, budgets, billing plans, invoicing settings |
-| [CRM](TOOLS.md#crm) | 20 | Leads, contacts, deals, follow-ups |
-| [Time and expenses](TOOLS.md#time-and-expenses) | 13 | Logging hours, approvals, out-of-pocket expenses |
+| [CRM](TOOLS.md#crm) | 21 | Leads, contacts, deals, follow-ups, pipelines |
+| [Time and expenses](TOOLS.md#time-and-expenses) | 13 | Registering hours, approvals, out-of-pocket expenses |
 | [Tasks](TOOLS.md#tasks) | 8 | Tasks on projects and the dependencies between them |
+| [Approvals](TOOLS.md#approvals) | 1 | What waits for your approval |
+| [Time off](TOOLS.md#time-off) | 1 | Time off requests and balances |
 | [Resource planning](TOOLS.md#resource-planning) | 4 | Allocating people across projects over time |
 | [HR](TOOLS.md#hr) | 4 | Employees and the workspace's own roles |
 | [Notes](TOOLS.md#notes) | 4 | Notes with @-mentions on a lead, deal, contact or task |
@@ -115,7 +117,6 @@ Two conveniences worth knowing about:
 | [Reports](TOOLS.md#reports) | 1 | Finished reports rather than raw rows |
 | [Recycle bin](TOOLS.md#recycle-bin) | 1 | Deleted records, kept for 30 days |
 | [Identity](TOOLS.md#identity) | 1 | Who you are and what you may see |
-| [Meta](TOOLS.md#meta) | 2 | Find a tool by keyword, call one by name |
 
 ---
 
@@ -128,27 +129,30 @@ full model is in **[PERMISSIONS.md](PERMISSIONS.md)**; the shape of it:
 you, under row-level security. There is no service-role key anywhere in the server and no
 administrative bypass, so a connection cannot reach a workspace you do not belong to.
 
-**Your existing permissions still apply.** Each tool checks the same feature permission the
-Matrix interface checks, and a refusal names the permission that is missing so you know what to
-ask an admin for.
+**Your existing permissions still apply.** Each tool checks the same permissions the Matrix
+interface checks, and a refusal names what is missing so you know what to ask an admin for.
 
 **Deletion is not uniform, and the docs say so.** Five deletes are soft: 30 days in the recycle
-bin, admin only. Thirteen are permanent, and ten of those refuse to run until a human supplies an
-exact confirmation phrase. Twelve tools in all are restricted to workspace admins.
+bin, admin only. Thirteen are permanent, and all thirteen refuse to run until a human supplies an
+exact confirmation phrase (`notifications_delete` only when it deletes several at once). Thirteen
+tools in all are restricted to workspace admins.
 
-**Money is gated separately.** Four tools read financial data behind `finance.view`; four write
-behind `finance.create` or `finance.edit`. No tool issues an invoice, sends one, or records a
+**Project money is gated separately.** Seven tools read project money and need Money for your
+role in Settings > Roles and permissions > Project management. Fifteen change it and need Money or
+Create and manage projects there. One tool, `projects_delete_billing_milestone`, also needs the
+finance permission `finance.edit`. No tool issues an invoice, sends one, or records a
 payment. No tool reads or writes an annual salary, a gross hourly rate, a national ID, or any
 bank or card detail.
 
 **Two capabilities go further than the rest, and are documented rather than left to be
-discovered:** the cost per hour derived from salary is returned per named employee by the
-utilisation report and by the cost repair tool, to callers who already hold `reports.view` or
-`time.approve`; and `hr_update_employee` can grant or remove workspace administrator rights
-behind `hr.edit`. Both are the same authority the person already has in the Matrix interface.
+discovered:** the utilisation report returns the cost per hour derived from salary per named
+employee, and returns it as null for employees whose cost price your role may not see in Matrix; and
+`hr_update_employee` changes a role, and with it administrator rights, only for workspace admins.
+A third tool, `timelog_recalculate_cost`, is admin only and shows the cost prices it would apply
+per named employee before it writes.
 
 **Everything is written down.** Every write leaves an audit row carrying the tool, the caller and
-the arguments as the server resolved them, written by the wrapper all 105 tools run through.
+the arguments as the server resolved them, written by the wrapper all 106 tools run through.
 Writes are capped at 120 per minute per user. Reads are neither recorded nor limited.
 
 ---
@@ -185,7 +189,7 @@ Not building an assistant? There is also a
 | | |
 | --- | --- |
 | [QUICKSTART.md](QUICKSTART.md) | Connecting each client, first calls, troubleshooting |
-| [TOOLS.md](TOOLS.md) | All 105 tools and the permission behind each |
+| [TOOLS.md](TOOLS.md) | All 106 tools and the permission behind each |
 | [PERMISSIONS.md](PERMISSIONS.md) | The authorisation model in full |
 | [CHANGELOG.md](CHANGELOG.md) | Changes to the tool surface |
 | [server.json](server.json) | MCP Registry metadata |

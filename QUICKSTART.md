@@ -121,8 +121,9 @@ tells the assistant what it is allowed to attempt, which makes everything after 
 
 - *"What is waiting on me?"* - one of the four built-in prompts, and a good first read.
 - *"Which projects are running over budget?"* - reads projects and their financials. Needs
-  `finance.view`; if you do not have it, the tool says so by name.
-- *"Log four hours on <project> for yesterday."* - a write, so you can see what one looks like
+  Money for your role in Settings > Roles and permissions > Project management; if you do not
+  have it, the tool says so.
+- *"Register four hours on <project> for yesterday."* - a write, so you can see what one looks like
   before you rely on it.
 
 **Ask it to look something up by name.** Every reference argument takes a name as readily as an

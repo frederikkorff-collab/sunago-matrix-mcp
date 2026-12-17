@@ -1,16 +1,20 @@
 {
   "endpoint": "https://sunago-matrix.com/mcp",
   "counts": {
-    "total": 105,
-    "readOnly": 31,
-    "write": 74,
-    "destructive": 19,
+    "total": 106,
+    "readOnly": 33,
+    "write": 73,
+    "destructive": 41,
     "softDelete": 5,
     "permanentDelete": 13,
-    "needsConfirmation": 10,
-    "financeGated": 8,
-    "financeRead": 4,
-    "financeWrite": 4
+    "needsConfirmation": 13,
+    "financeGated": 1,
+    "financeRead": 0,
+    "financeWrite": 1,
+    "projectRightGated": 31,
+    "projectMoneyGated": 22,
+    "projectMoneyRead": 7,
+    "projectMoneyWrite": 15
   },
   "featureGates": [
     "contracts.create",
@@ -19,15 +23,9 @@
     "crm.create",
     "crm.edit",
     "crm.view",
-    "finance.create",
     "finance.edit",
-    "finance.view",
-    "hr.create",
-    "hr.edit",
     "hr.view",
     "offers.view",
-    "projects.create",
-    "projects.edit",
     "projects.view",
     "reports.view",
     "resources.create",
@@ -40,12 +38,16 @@
     "risks.view",
     "tasks.create",
     "tasks.edit",
-    "tasks.view",
-    "time.approve",
-    "time.create",
-    "time.delete",
-    "time.edit",
-    "time.view"
+    "tasks.view"
+  ],
+  "projectRightGates": [
+    "manage",
+    "manage or documents.edit",
+    "manage or money.edit",
+    "manage or status.edit",
+    "manage or status.edit or customer.edit or plan.edit or money.edit",
+    "manage or team.edit",
+    "money.view"
   ],
   "groups": [
     {
@@ -73,6 +75,7 @@
         "crm_get_deals",
         "crm_get_followups",
         "crm_get_leads",
+        "crm_get_pipelines",
         "crm_log_activity",
         "crm_restore_contact",
         "crm_restore_deal",
@@ -147,7 +150,7 @@
     {
       "key": "timelog",
       "label": "Time and expenses",
-      "blurb": "Logging hours, approving them, and out-of-pocket expenses.",
+      "blurb": "Registering hours, approving them, and out-of-pocket expenses.",
       "tools": [
         "timelog_add_expense",
         "timelog_approve_expense",
@@ -162,6 +165,22 @@
         "timelog_recalculate_cost",
         "timelog_update_entry",
         "timelog_update_expense"
+      ]
+    },
+    {
+      "key": "approvals",
+      "label": "Approvals",
+      "blurb": "What waits for your approval: time, expenses and time off.",
+      "tools": [
+        "approvals_get"
+      ]
+    },
+    {
+      "key": "timeoff",
+      "label": "Time off",
+      "blurb": "Time off requests, balances and types. Read only.",
+      "tools": [
+        "timeoff_get"
       ]
     },
     {
@@ -241,22 +260,27 @@
       "tools": [
         "list_trash"
       ]
-    },
-    {
-      "key": "tool",
-      "label": "Meta",
-      "blurb": "Find a tool by keyword, and call one by name.",
-      "tools": [
-        "tool_invoke",
-        "tool_search"
-      ]
     }
   ],
   "tools": [
     {
+      "name": "approvals_get",
+      "title": "Show what waits for my approval",
+      "summary": "Returns what waits for the signed-in user's approval, as on the Approvals page: counts of submitted time (weeks and entries), expenses and time off requests, and the waiting items.",
+      "group": "approvals",
+      "readOnly": true,
+      "destructive": false,
+      "deletion": null,
+      "needsConfirmation": false,
+      "needsAdmin": false,
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": []
+    },
+    {
       "name": "contracts_create",
-      "title": "Create contract",
-      "summary": "Create a contract record.",
+      "title": "Add contract",
+      "summary": "Adds a contract agreed outside the proposal and e-signature flow (marked is_manual).",
       "group": "contracts",
       "readOnly": false,
       "destructive": false,
@@ -269,12 +293,13 @@
           "action": "create"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "contracts_get",
-      "title": "Get contracts",
-      "summary": "List contracts (RLS-scoped).",
+      "title": "List contracts",
+      "summary": "Lists contracts.",
       "group": "contracts",
       "readOnly": true,
       "destructive": false,
@@ -287,16 +312,17 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "contracts_update",
       "title": "Update contract",
-      "summary": "Update fields on a contract.",
+      "summary": "Overwrites the fields passed on a contract.",
       "group": "contracts",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [
@@ -305,12 +331,13 @@
           "action": "edit"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_create_contact",
-      "title": "Create contact",
-      "summary": "Create a CRM contact: a named person, with their address, phone numbers and CVR/VAT number.",
+      "title": "Add CRM contact",
+      "summary": "Adds a CRM contact: a person with address, phone numbers and VAT number.",
       "group": "crm",
       "readOnly": false,
       "destructive": false,
@@ -323,12 +350,13 @@
           "action": "create"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_create_deal",
-      "title": "Create deal",
-      "summary": "Create a CRM deal: a named opportunity with a value, a stage and a close date.",
+      "title": "Add CRM deal",
+      "summary": "Adds a CRM deal with a value, a pipeline (default: the workspace's default deal pipeline), a stage (status, a stage name in that pipeline; default: its first stage that does not archive) and an expected close date (close_date, required).",
       "group": "crm",
       "readOnly": false,
       "destructive": false,
@@ -341,12 +369,13 @@
           "action": "create"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_create_followup",
-      "title": "Create follow-up",
-      "summary": "Create a new follow-up task linked to a lead, deal, or contact.",
+      "title": "Add CRM follow-up",
+      "summary": "Adds a follow-up to a lead, deal or contact.",
       "group": "crm",
       "readOnly": false,
       "destructive": false,
@@ -359,12 +388,13 @@
           "action": "create"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_create_lead",
-      "title": "Create lead",
-      "summary": "Create a new CRM lead in the caller's workspace.",
+      "title": "Add CRM lead",
+      "summary": "Adds a CRM lead to pipeline (default: the workspace's default lead pipeline) at stage status (default: that pipeline's first open stage).",
       "group": "crm",
       "readOnly": false,
       "destructive": false,
@@ -377,12 +407,13 @@
           "action": "create"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_delete_contact",
-      "title": "Delete contact",
-      "summary": "Soft-delete a CRM contact: it moves to the recycle bin for 30 days and can be brought back with crm_restore_contact.",
+      "title": "Delete CRM contact",
+      "summary": "Moves a CRM contact to the recycle bin for 30 days, where it can be restored.",
       "group": "crm",
       "readOnly": false,
       "destructive": true,
@@ -390,12 +421,13 @@
       "needsConfirmation": false,
       "needsAdmin": true,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_delete_deal",
-      "title": "Delete deal",
-      "summary": "Soft-delete a CRM deal: it moves to the recycle bin for 30 days and can be brought back with crm_restore_deal.",
+      "title": "Delete CRM deal",
+      "summary": "Moves a CRM deal to the recycle bin for 30 days, where it can be restored.",
       "group": "crm",
       "readOnly": false,
       "destructive": true,
@@ -403,12 +435,13 @@
       "needsConfirmation": false,
       "needsAdmin": true,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_delete_followup",
-      "title": "Delete follow-up",
-      "summary": "PERMANENTLY delete a follow-up.",
+      "title": "Delete CRM follow-up",
+      "summary": "Permanently deletes a follow-up.",
       "group": "crm",
       "readOnly": false,
       "destructive": true,
@@ -416,12 +449,13 @@
       "needsConfirmation": true,
       "needsAdmin": true,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_delete_lead",
-      "title": "Delete lead",
-      "summary": "Soft-delete a CRM lead: it moves to the recycle bin for 30 days and can be brought back with crm_restore_lead.",
+      "title": "Delete CRM lead",
+      "summary": "Moves a CRM lead to the recycle bin for 30 days, where it can be restored.",
       "group": "crm",
       "readOnly": false,
       "destructive": true,
@@ -429,12 +463,13 @@
       "needsConfirmation": false,
       "needsAdmin": true,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_get_contacts",
-      "title": "Get contacts",
-      "summary": "List CRM contacts (RLS-scoped).",
+      "title": "List CRM contacts",
+      "summary": "Lists CRM contacts.",
       "group": "crm",
       "readOnly": true,
       "destructive": false,
@@ -447,12 +482,13 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_get_deals",
-      "title": "Get deals",
-      "summary": "List CRM deals (RLS-scoped).",
+      "title": "List CRM deals",
+      "summary": "Lists CRM deals.",
       "group": "crm",
       "readOnly": true,
       "destructive": false,
@@ -465,12 +501,13 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_get_followups",
-      "title": "Get follow-ups",
-      "summary": "List follow-up tasks (RLS-scoped), each with the name of the lead, deal or contact it belongs to and the assignee's name.",
+      "title": "List CRM follow-ups",
+      "summary": "Lists follow-ups with the name of their lead, deal or contact and of the person assigned.",
       "group": "crm",
       "readOnly": true,
       "destructive": false,
@@ -483,12 +520,13 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_get_leads",
-      "title": "Get leads",
-      "summary": "List CRM leads (RLS-scoped).",
+      "title": "List CRM leads",
+      "summary": "Lists CRM leads.",
       "group": "crm",
       "readOnly": true,
       "destructive": false,
@@ -501,12 +539,32 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
+    },
+    {
+      "name": "crm_get_pipelines",
+      "title": "List CRM pipelines",
+      "summary": "Lists the workspace's lead pipelines and deal pipelines in order, each with its stages in order.",
+      "group": "crm",
+      "readOnly": true,
+      "destructive": false,
+      "deletion": null,
+      "needsConfirmation": false,
+      "needsAdmin": false,
+      "permissions": [
+        {
+          "feature": "crm",
+          "action": "view"
+        }
+      ],
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_log_activity",
-      "title": "Log activity on a deal",
-      "summary": "Append an activity log entry (note, call, meeting, email) to a deal.",
+      "title": "Log activity on a CRM deal",
+      "summary": "Adds an activity (note, call, meeting or email) to a deal's timeline.",
       "group": "crm",
       "readOnly": false,
       "destructive": false,
@@ -519,12 +577,13 @@
           "action": "edit"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_restore_contact",
-      "title": "Restore contact",
-      "summary": "Restore a soft-deleted contact from the recycle bin.",
+      "title": "Restore CRM contact",
+      "summary": "Restores a contact from the recycle bin.",
       "group": "crm",
       "readOnly": false,
       "destructive": false,
@@ -532,12 +591,13 @@
       "needsConfirmation": false,
       "needsAdmin": true,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_restore_deal",
-      "title": "Restore deal",
-      "summary": "Restore a soft-deleted deal from the recycle bin.",
+      "title": "Restore CRM deal",
+      "summary": "Restores a deal from the recycle bin.",
       "group": "crm",
       "readOnly": false,
       "destructive": false,
@@ -545,12 +605,13 @@
       "needsConfirmation": false,
       "needsAdmin": true,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_restore_lead",
-      "title": "Restore lead",
-      "summary": "Restore a soft-deleted lead from the recycle bin.",
+      "title": "Restore CRM lead",
+      "summary": "Restores a lead from the recycle bin.",
       "group": "crm",
       "readOnly": false,
       "destructive": false,
@@ -558,16 +619,17 @@
       "needsConfirmation": false,
       "needsAdmin": true,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_update_contact",
-      "title": "Update contact",
-      "summary": "Update fields on a contact, including its address, extra phone numbers, CVR/VAT number, collaborator mark and which list it is on.",
+      "title": "Update CRM contact",
+      "summary": "Overwrites the fields passed on a contact, including address, extra phone numbers, VAT number, collaborator mark and contact list; fields left out keep their value.",
       "group": "crm",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [
@@ -576,16 +638,17 @@
           "action": "edit"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_update_deal",
-      "title": "Update deal",
-      "summary": "Update fields on a deal.",
+      "title": "Update CRM deal",
+      "summary": "Overwrites the fields passed on a deal; fields left out keep their value.",
       "group": "crm",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [
@@ -594,16 +657,17 @@
           "action": "edit"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_update_followup",
-      "title": "Update follow-up",
-      "summary": "Update a follow-up, or close it by passing completed: true - which also stamps completed_at with the current time.",
+      "title": "Update CRM follow-up",
+      "summary": "Overwrites the fields passed on a follow-up.",
       "group": "crm",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [
@@ -612,16 +676,17 @@
           "action": "edit"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "crm_update_lead",
-      "title": "Update lead",
-      "summary": "Update fields on a lead.",
+      "title": "Update CRM lead",
+      "summary": "Overwrites the fields passed on a lead; fields left out keep their value.",
       "group": "crm",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [
@@ -630,30 +695,27 @@
           "action": "edit"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "hr_create_employee",
-      "title": "Create employee",
-      "summary": "Create a new employee record.",
+      "title": "Add employee",
+      "summary": "Adds an employee.",
       "group": "hr",
       "readOnly": false,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "hr",
-          "action": "create"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "hr_get_employees",
-      "title": "Get employees",
-      "summary": "List employees with their weekly_capacity_percentage, and the workspace's work week in meta (weekly working hours, working days, week start) so the percentage can be turned into hours.",
+      "title": "List employees",
+      "summary": "Lists employees with weekly_hours, and the workspace's work week in meta (full-time weekly hours, working days, week start).",
       "group": "hr",
       "readOnly": true,
       "destructive": false,
@@ -666,12 +728,13 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "hr_get_roles",
-      "title": "Get roles",
-      "summary": "List the roles defined in the caller's workspace, as set up under Role Management in Matrix.",
+      "title": "List roles",
+      "summary": "Lists the roles defined in the workspace under role management.",
       "group": "hr",
       "readOnly": true,
       "destructive": false,
@@ -684,30 +747,27 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "hr_update_employee",
       "title": "Update employee",
-      "summary": "Update an employee record.",
+      "summary": "Overwrites the fields passed on an employee.",
       "group": "hr",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "hr",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "list_trash",
       "title": "List recycle bin",
-      "summary": "List soft-deleted records currently in the recycle bin (leads, deals, contacts, tasks, projects).",
+      "summary": "Lists records in the recycle bin (leads, deals, contacts, tasks, projects).",
       "group": "list",
       "readOnly": true,
       "destructive": false,
@@ -715,12 +775,13 @@
       "needsConfirmation": false,
       "needsAdmin": true,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "notes_create",
-      "title": "Add a note, optionally tagging colleagues",
-      "summary": "Add a note to a lead, deal, contact or task.",
+      "title": "Add note",
+      "summary": "Adds a note to a lead, deal, contact or task.",
       "group": "notes",
       "readOnly": false,
       "destructive": false,
@@ -728,12 +789,13 @@
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [],
-      "dynamicPermission": "edit"
+      "dynamicPermission": "edit",
+      "projectRights": []
     },
     {
       "name": "notes_delete",
-      "title": "Delete a note",
-      "summary": "PERMANENTLY delete one of YOUR OWN notes together with its mentions.",
+      "title": "Delete note",
+      "summary": "Permanently deletes the signed-in user's own note and its mentions.",
       "group": "notes",
       "readOnly": false,
       "destructive": true,
@@ -741,12 +803,13 @@
       "needsConfirmation": true,
       "needsAdmin": false,
       "permissions": [],
-      "dynamicPermission": "edit"
+      "dynamicPermission": "edit",
+      "projectRights": []
     },
     {
       "name": "notes_get",
-      "title": "Get notes on a record",
-      "summary": "List the notes on a lead, deal, contact or task, newest first, with the author's name and every colleague tagged in each note resolved to a name.",
+      "title": "List notes",
+      "summary": "Lists the notes on a lead, deal, contact or task, newest first, with the author's name and tagged colleagues.",
       "group": "notes",
       "readOnly": true,
       "destructive": false,
@@ -754,25 +817,27 @@
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [],
-      "dynamicPermission": "view"
+      "dynamicPermission": "view",
+      "projectRights": []
     },
     {
       "name": "notes_update",
-      "title": "Edit a note",
-      "summary": "Rewrite one of YOUR OWN notes.",
+      "title": "Update note",
+      "summary": "Overwrites the text of the signed-in user's own note.",
       "group": "notes",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [],
-      "dynamicPermission": "edit"
+      "dynamicPermission": "edit",
+      "projectRights": []
     },
     {
       "name": "notifications_delete",
-      "title": "Delete notifications",
-      "summary": "PERMANENTLY delete the signed-in user's own notifications.",
+      "title": "Delete my notifications",
+      "summary": "Permanently deletes the signed-in user's own notifications.",
       "group": "notifications",
       "readOnly": false,
       "destructive": true,
@@ -780,12 +845,13 @@
       "needsConfirmation": true,
       "needsAdmin": false,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "notifications_get",
-      "title": "Get my notifications",
-      "summary": "List the signed-in user's own Matrix notifications, newest first.",
+      "title": "List my notifications",
+      "summary": "Lists the signed-in user's own notifications, newest first, with unread_count.",
       "group": "notifications",
       "readOnly": true,
       "destructive": false,
@@ -793,12 +859,13 @@
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "notifications_mark_read",
       "title": "Mark notifications read",
-      "summary": "Mark the signed-in user's own notifications as read.",
+      "summary": "Marks the signed-in user's own notifications as read: notification_ids, or all true for every unread one.",
       "group": "notifications",
       "readOnly": false,
       "destructive": false,
@@ -806,12 +873,13 @@
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "notifications_send",
-      "title": "Send a notification to colleagues",
-      "summary": "Send an in-app Matrix notification to one or more colleagues in YOUR workspace.",
+      "title": "Send notification to colleagues",
+      "summary": "Sends an in-app notification to colleagues in the workspace (recipient employee ids).",
       "group": "notifications",
       "readOnly": false,
       "destructive": false,
@@ -819,102 +887,110 @@
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "projects_add_document",
       "title": "Add project document",
-      "summary": "Register a project document reference.",
+      "summary": "Adds a reference to a file already uploaded to storage (file_path, file_name) to a project.",
       "group": "projects",
       "readOnly": false,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "projects",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "documents.edit"
+        ]
+      ]
     },
     {
       "name": "projects_add_team_member",
-      "title": "Add team member to project",
-      "summary": "Assign an employee to a project.",
+      "title": "Add employee to project",
+      "summary": "Adds an employee to a project team.",
       "group": "projects",
       "readOnly": false,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "projects",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "team.edit"
+        ]
+      ]
     },
     {
       "name": "projects_assign_pricing_group",
-      "title": "Assign team member to pricing group",
-      "summary": "Put a project team member on a billing rate group.",
+      "title": "Put employee in price group",
+      "summary": "Puts a project employee in a price group.",
       "group": "projects",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "projects",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "team.edit"
+        ],
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_confirm_completion",
-      "title": "Confirm an auto-completed project is finished",
-      "summary": "Confirm that a project the nightly automation closed for passing its end_date really is finished.",
+      "title": "Confirm project is finished",
+      "summary": "Confirms that a project closed automatically after its end date is finished.",
       "group": "projects",
       "readOnly": false,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "projects",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "status.edit"
+        ]
+      ]
     },
     {
       "name": "projects_create",
       "title": "Create project",
-      "summary": "Create a new project.",
+      "summary": "Creates a project.",
       "group": "projects",
       "readOnly": false,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "projects",
-          "action": "create"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage"
+        ]
+      ]
     },
     {
       "name": "projects_create_billing_milestone",
-      "title": "Create billing milestone",
-      "summary": "Add a fixed-fee billing milestone to a project's billing plan - this is what lets a fixed-price project be invoiced in instalments.",
+      "title": "Add billing milestone",
+      "summary": "Adds a milestone to a fixed-price project's billing plan: trigger_type sets when it is invoiced, amount_type and amount_value how much.",
       "group": "projects",
       "readOnly": false,
       "destructive": false,
@@ -923,70 +999,87 @@
       "needsAdmin": false,
       "permissions": [
         {
-          "feature": "finance",
-          "action": "create"
+          "feature": "projects",
+          "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_create_external_service",
-      "title": "Create external service",
-      "summary": "Add an external service line to a project.",
+      "title": "Add external service",
+      "summary": "Adds an external or subcontractor service line to a project.",
       "group": "projects",
       "readOnly": false,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "projects",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "money.edit"
+        ],
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_create_material",
-      "title": "Create material",
-      "summary": "Add a material line to a project.",
+      "title": "Add material",
+      "summary": "Adds a material line to a project.",
       "group": "projects",
       "readOnly": false,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "projects",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "money.edit"
+        ],
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_create_pricing_group",
-      "title": "Create pricing group",
-      "summary": "Create a billing rate group on a project (e.g.",
+      "title": "Add price group",
+      "summary": "Adds a price group to a project, for example 'Senior consultant' at 1450 an hour.",
       "group": "projects",
       "readOnly": false,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "projects",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "money.edit"
+        ],
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_create_risk",
-      "title": "Create risk",
-      "summary": "Log a new project risk.",
+      "title": "Add project risk",
+      "summary": "Adds a risk to a project.",
       "group": "projects",
       "readOnly": false,
       "destructive": false,
@@ -999,12 +1092,13 @@
           "action": "create"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "projects_delete",
       "title": "Delete project",
-      "summary": "Soft-delete a project: it moves to the recycle bin for 30 days (cascading to its tasks) and can be brought back with projects_restore.",
+      "summary": "Moves a project and its tasks to the recycle bin for 30 days, where they can be restored.",
       "group": "projects",
       "readOnly": false,
       "destructive": true,
@@ -1012,12 +1106,13 @@
       "needsConfirmation": false,
       "needsAdmin": true,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "projects_delete_billing_milestone",
       "title": "Delete billing milestone",
-      "summary": "PERMANENTLY delete a fixed-fee billing milestone.",
+      "summary": "Permanently deletes a billing milestone on a fixed-price project.",
       "group": "projects",
       "readOnly": false,
       "destructive": true,
@@ -1030,69 +1125,96 @@
           "action": "edit"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_delete_document",
-      "title": "Delete project document reference",
-      "summary": "PERMANENTLY delete a project document ROW.",
-      "group": "projects",
-      "readOnly": false,
-      "destructive": true,
-      "deletion": "permanent",
-      "needsConfirmation": false,
-      "needsAdmin": false,
-      "permissions": [],
-      "dynamicPermission": null
-    },
-    {
-      "name": "projects_delete_external_service",
-      "title": "Delete external service",
-      "summary": "PERMANENTLY delete an external/subcontractor service line from a project.",
-      "group": "projects",
-      "readOnly": false,
-      "destructive": true,
-      "deletion": "permanent",
-      "needsConfirmation": false,
-      "needsAdmin": false,
-      "permissions": [],
-      "dynamicPermission": null
-    },
-    {
-      "name": "projects_delete_material",
-      "title": "Delete material",
-      "summary": "PERMANENTLY delete a material line from a project.",
-      "group": "projects",
-      "readOnly": false,
-      "destructive": true,
-      "deletion": "permanent",
-      "needsConfirmation": false,
-      "needsAdmin": false,
-      "permissions": [],
-      "dynamicPermission": null
-    },
-    {
-      "name": "projects_delete_pricing_group",
-      "title": "Delete pricing group",
-      "summary": "PERMANENTLY delete a billing rate group from a project.",
+      "title": "Delete project document",
+      "summary": "Permanently deletes a project's document reference.",
       "group": "projects",
       "readOnly": false,
       "destructive": true,
       "deletion": "permanent",
       "needsConfirmation": true,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "projects",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "documents.edit"
+        ]
+      ]
+    },
+    {
+      "name": "projects_delete_external_service",
+      "title": "Delete external service",
+      "summary": "Permanently deletes an external or subcontractor service line from a project, lowering its external cost.",
+      "group": "projects",
+      "readOnly": false,
+      "destructive": true,
+      "deletion": "permanent",
+      "needsConfirmation": true,
+      "needsAdmin": false,
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "money.edit"
+        ]
+      ]
+    },
+    {
+      "name": "projects_delete_material",
+      "title": "Delete material",
+      "summary": "Permanently deletes a material line from a project, lowering its material cost.",
+      "group": "projects",
+      "readOnly": false,
+      "destructive": true,
+      "deletion": "permanent",
+      "needsConfirmation": true,
+      "needsAdmin": false,
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "money.edit"
+        ]
+      ]
+    },
+    {
+      "name": "projects_delete_pricing_group",
+      "title": "Delete price group",
+      "summary": "Permanently deletes a price group from a project.",
+      "group": "projects",
+      "readOnly": false,
+      "destructive": true,
+      "deletion": "permanent",
+      "needsConfirmation": true,
+      "needsAdmin": false,
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "money.edit"
+        ],
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_delete_risk",
-      "title": "Delete risk",
-      "summary": "PERMANENTLY delete a project risk.",
+      "title": "Delete project risk",
+      "summary": "Permanently deletes a project risk and its history.",
       "group": "projects",
       "readOnly": false,
       "destructive": true,
@@ -1105,12 +1227,13 @@
           "action": "delete"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "projects_get",
-      "title": "Get projects",
-      "summary": "List projects the signed-in user can see for project management (RLS-scoped).",
+      "title": "List projects",
+      "summary": "Lists the projects the signed-in user can see in project management.",
       "group": "projects",
       "readOnly": true,
       "destructive": false,
@@ -1123,30 +1246,13 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "projects_get_billing_plan",
-      "title": "Get project billing plan",
-      "summary": "List fixed-fee billing milestones for a project - the instalment plan a fixed-price project is invoiced against.",
-      "group": "projects",
-      "readOnly": true,
-      "destructive": false,
-      "deletion": null,
-      "needsConfirmation": false,
-      "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "finance",
-          "action": "view"
-        }
-      ],
-      "dynamicPermission": null
-    },
-    {
-      "name": "projects_get_external_services",
-      "title": "Get project external services",
-      "summary": "List external/subcontractor service lines on a project, with budgeted vs adjusted cost and markup.",
+      "title": "List billing milestones",
+      "summary": "Lists the billing milestones (instalment plan) of a fixed-price project.",
       "group": "projects",
       "readOnly": true,
       "destructive": false,
@@ -1159,48 +1265,76 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "money.view"
+        ]
+      ]
+    },
+    {
+      "name": "projects_get_external_services",
+      "title": "List project external services",
+      "summary": "Lists a project's external and subcontractor service lines with budgeted and adjusted cost and markup.",
+      "group": "projects",
+      "readOnly": true,
+      "destructive": false,
+      "deletion": null,
+      "needsConfirmation": false,
+      "needsAdmin": false,
+      "permissions": [
+        {
+          "feature": "projects",
+          "action": "view"
+        }
+      ],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_get_finance",
-      "title": "Get project finance",
-      "summary": "Get latest project finance snapshot(s), newest first.",
+      "title": "List project finance snapshots",
+      "summary": "Lists stored project finance snapshots, newest first.",
       "group": "projects",
       "readOnly": true,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "finance",
-          "action": "view"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_get_financials",
-      "title": "Get project financials (full P&L)",
-      "summary": "Full financial picture for one project - budget, spent-to-date, FAC (forecast at completion), revenue, profit/loss and forecasted margin.",
+      "title": "Get project finances",
+      "summary": "Returns one project's finances: budget, spent to date, expected cost at completion, revenue, profit and forecast margin.",
       "group": "projects",
       "readOnly": true,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "finance",
-          "action": "view"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_get_invoicing",
       "title": "Get project invoicing settings",
-      "summary": "Get invoicing settings for a project.",
+      "summary": "Returns a project's invoicing settings, or null when the project has none yet.",
       "group": "projects",
       "readOnly": true,
       "destructive": false,
@@ -1209,16 +1343,21 @@
       "needsAdmin": false,
       "permissions": [
         {
-          "feature": "finance",
+          "feature": "projects",
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_get_materials",
-      "title": "Get project materials",
-      "summary": "List material cost lines on a project, with markup and billable flags.",
+      "title": "List project materials",
+      "summary": "Lists a project's material lines with markup and billable flags.",
       "group": "projects",
       "readOnly": true,
       "destructive": false,
@@ -1231,12 +1370,17 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_get_pricing_groups",
-      "title": "Get project pricing groups",
-      "summary": "List the billing rate groups on a project, including which team members are assigned to each.",
+      "title": "List project price groups",
+      "summary": "Lists a project's price groups with their hourly rates and the employees in each.",
       "group": "projects",
       "readOnly": true,
       "destructive": false,
@@ -1249,12 +1393,17 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_get_risks",
-      "title": "Get risks",
-      "summary": "List risks, with the project's title and the owner's name.",
+      "title": "List project risks",
+      "summary": "Lists risks with the project's title and the owner's name.",
       "group": "projects",
       "readOnly": true,
       "destructive": false,
@@ -1267,12 +1416,13 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "projects_get_team_allocation",
-      "title": "Get project team + allocations",
-      "summary": "List team members and their allocations for a project, with each member's name.",
+      "title": "List project team and bookings",
+      "summary": "Lists a project's employees with their bookings.",
       "group": "projects",
       "readOnly": true,
       "destructive": false,
@@ -1285,30 +1435,109 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "projects_reactivate",
-      "title": "Reactivate a closed project with a new end date",
-      "summary": "Reopen a completed or archived project and give it a new end_date.",
+      "title": "Reactivate project",
+      "summary": "Reopens a completed or archived project and overwrites its end date with new_end_date (after today).",
+      "group": "projects",
+      "readOnly": false,
+      "destructive": true,
+      "deletion": "other",
+      "needsConfirmation": false,
+      "needsAdmin": false,
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "status.edit"
+        ]
+      ]
+    },
+    {
+      "name": "projects_remove_team_member",
+      "title": "Remove employee from project",
+      "summary": "Removes an employee from a project team, with their price group on the project.",
+      "group": "projects",
+      "readOnly": false,
+      "destructive": true,
+      "deletion": "other",
+      "needsConfirmation": false,
+      "needsAdmin": false,
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "team.edit"
+        ]
+      ]
+    },
+    {
+      "name": "projects_restore",
+      "title": "Restore project",
+      "summary": "Restores a project from the recycle bin.",
       "group": "projects",
       "readOnly": false,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
-      "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "projects",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
+      "needsAdmin": true,
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
-      "name": "projects_remove_team_member",
-      "title": "Remove team member from project",
-      "summary": "Take an employee off a project's team.",
+      "name": "projects_unassign_pricing_group",
+      "title": "Take employee out of price group",
+      "summary": "Takes a project employee out of their price group, keeping them on the project.",
+      "group": "projects",
+      "readOnly": false,
+      "destructive": true,
+      "deletion": "other",
+      "needsConfirmation": false,
+      "needsAdmin": false,
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "team.edit"
+        ],
+        [
+          "money.view"
+        ]
+      ]
+    },
+    {
+      "name": "projects_update",
+      "title": "Update project",
+      "summary": "Overwrites the fields passed on a project, including budgets.",
+      "group": "projects",
+      "readOnly": false,
+      "destructive": true,
+      "deletion": "other",
+      "needsConfirmation": false,
+      "needsAdmin": false,
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "status.edit",
+          "customer.edit",
+          "plan.edit",
+          "money.edit"
+        ]
+      ]
+    },
+    {
+      "name": "projects_update_billing_milestone",
+      "title": "Update billing milestone",
+      "summary": "Overwrites the trigger, date or amount of a pending billing milestone.",
       "group": "projects",
       "readOnly": false,
       "destructive": true,
@@ -1318,158 +1547,113 @@
       "permissions": [
         {
           "feature": "projects",
-          "action": "edit"
+          "action": "view"
         }
       ],
-      "dynamicPermission": null
-    },
-    {
-      "name": "projects_restore",
-      "title": "Restore project",
-      "summary": "Restore a soft-deleted project from the recycle bin.",
-      "group": "projects",
-      "readOnly": false,
-      "destructive": false,
-      "deletion": null,
-      "needsConfirmation": false,
-      "needsAdmin": true,
-      "permissions": [],
-      "dynamicPermission": null
-    },
-    {
-      "name": "projects_unassign_pricing_group",
-      "title": "Remove team member from pricing group",
-      "summary": "Take a project team member off their billing rate group without removing them from the project.",
-      "group": "projects",
-      "readOnly": false,
-      "destructive": false,
-      "deletion": null,
-      "needsConfirmation": false,
-      "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "projects",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
-    },
-    {
-      "name": "projects_update",
-      "title": "Update project",
-      "summary": "Update fields on a project, including revenue / revenue_ceiling and the materials, external-services and expense budgets.",
-      "group": "projects",
-      "readOnly": false,
-      "destructive": false,
-      "deletion": null,
-      "needsConfirmation": false,
-      "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "projects",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
-    },
-    {
-      "name": "projects_update_billing_milestone",
-      "title": "Update billing milestone",
-      "summary": "Update a fixed-fee billing milestone.",
-      "group": "projects",
-      "readOnly": false,
-      "destructive": false,
-      "deletion": null,
-      "needsConfirmation": false,
-      "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "finance",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_update_external_service",
       "title": "Update external service",
-      "summary": "Update an external or subcontractor service line.",
+      "summary": "Overwrites the fields passed on an external or subcontractor service line.",
       "group": "projects",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "projects",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "money.edit"
+        ],
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_update_invoicing",
       "title": "Update project invoicing settings",
-      "summary": "Create or update a project's invoicing settings (upsert on project_id).",
+      "summary": "Creates or overwrites a project's invoicing settings.",
       "group": "projects",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [
         {
-          "feature": "finance",
-          "action": "edit"
+          "feature": "projects",
+          "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_update_material",
       "title": "Update material",
-      "summary": "Update a material line.",
+      "summary": "Overwrites the fields passed on a material line.",
       "group": "projects",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "projects",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "money.edit"
+        ],
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_update_pricing_group",
-      "title": "Update pricing group",
-      "summary": "Rename a pricing group or change its hourly rate.",
+      "title": "Update price group",
+      "summary": "Overwrites a price group's name or hourly rate.",
       "group": "projects",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "projects",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "money.edit"
+        ],
+        [
+          "money.view"
+        ]
+      ]
     },
     {
       "name": "projects_update_risk",
-      "title": "Update risk",
-      "summary": "Update a project risk.",
+      "title": "Update project risk",
+      "summary": "Overwrites the fields passed on a project risk.",
       "group": "projects",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [
@@ -1478,30 +1662,32 @@
           "action": "edit"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "projects_update_team_member",
-      "title": "Update team allocation",
-      "summary": "Update a project team member's allocation.",
+      "title": "Update team booking",
+      "summary": "Overwrites an employee's booking on a project.",
       "group": "projects",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "projects",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": [
+        [
+          "manage",
+          "team.edit"
+        ]
+      ]
     },
     {
       "name": "proposals_get",
-      "title": "Get proposals",
-      "summary": "List offer documents / proposals (RLS-scoped).",
+      "title": "List proposals",
+      "summary": "Lists proposals with their status and e-signature state.",
       "group": "proposals",
       "readOnly": true,
       "destructive": false,
@@ -1514,12 +1700,13 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "reports_get",
-      "title": "Get reports & analytics",
-      "summary": "Server-side aggregated reports across time, revenue, pipeline and utilization.",
+      "title": "Get report",
+      "summary": "Returns server-side reports on time, revenue, pipeline and utilisation.",
       "group": "reports",
       "readOnly": true,
       "destructive": false,
@@ -1536,12 +1723,13 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "resources_create_allocation",
-      "title": "Create manual (non-project) allocation",
-      "summary": "Manual allocation NOT tied to a project, but to an activity type (e.g.",
+      "title": "Add internal activity booking",
+      "summary": "Adds a booking on an internal activity (not a project).",
       "group": "resources",
       "readOnly": false,
       "destructive": false,
@@ -1554,12 +1742,13 @@
           "action": "create"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "resources_delete_allocation",
-      "title": "Delete manual allocation",
-      "summary": "PERMANENTLY delete a manual (non-project) resource allocation.",
+      "title": "Delete internal activity booking",
+      "summary": "Permanently deletes a booking on an internal activity.",
       "group": "resources",
       "readOnly": false,
       "destructive": true,
@@ -1572,12 +1761,13 @@
           "action": "delete"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "resources_get",
-      "title": "Get resources / allocations",
-      "summary": "Unified capacity view.",
+      "title": "List resource bookings",
+      "summary": "Lists bookings from two sources: manual bookings on internal activities and project team bookings, with the employee's name and, for projects, title and status.",
       "group": "resources",
       "readOnly": true,
       "destructive": false,
@@ -1590,16 +1780,17 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "resources_update_allocation",
-      "title": "Update manual allocation",
-      "summary": "Update a manual (non-project) resource allocation.",
+      "title": "Update internal activity booking",
+      "summary": "Overwrites the fields passed on a booking on an internal activity.",
       "group": "resources",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [
@@ -1608,12 +1799,13 @@
           "action": "edit"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "tasks_add_dependency",
       "title": "Link two tasks",
-      "summary": "Record that one task waits on, blocks, or is related to another.",
+      "summary": "Links two tasks: waiting_on (task_id cannot start until depends_on_task_id is Done), blocks, or related.",
       "group": "tasks",
       "readOnly": false,
       "destructive": false,
@@ -1626,12 +1818,13 @@
           "action": "edit"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "tasks_create",
-      "title": "Create task",
-      "summary": "Create a task in a project.",
+      "title": "Add task",
+      "summary": "Adds a task to a project.",
       "group": "tasks",
       "readOnly": false,
       "destructive": false,
@@ -1644,12 +1837,13 @@
           "action": "create"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "tasks_delete",
       "title": "Delete task",
-      "summary": "Soft-delete a task: it moves to the recycle bin for 30 days and can be brought back with tasks_restore.",
+      "summary": "Moves a task to the recycle bin for 30 days, where it can be restored.",
       "group": "tasks",
       "readOnly": false,
       "destructive": true,
@@ -1657,12 +1851,13 @@
       "needsConfirmation": false,
       "needsAdmin": true,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "tasks_get",
-      "title": "Get tasks",
-      "summary": "List tasks (RLS-scoped).",
+      "title": "List tasks",
+      "summary": "Lists tasks.",
       "group": "tasks",
       "readOnly": true,
       "destructive": false,
@@ -1675,12 +1870,13 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "tasks_get_dependencies",
-      "title": "Get task dependencies",
-      "summary": "Everything linked to one task, in both directions: what it is waiting on, what is waiting on it, and what it is merely related to.",
+      "title": "List task dependencies",
+      "summary": "Lists every link of one task in both directions: what it waits on, what waits on it, and related tasks.",
       "group": "tasks",
       "readOnly": true,
       "destructive": false,
@@ -1693,12 +1889,13 @@
           "action": "view"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "tasks_remove_dependency",
       "title": "Unlink two tasks",
-      "summary": "PERMANENTLY remove a link between two tasks.",
+      "summary": "Permanently removes one link between two tasks; both tasks stay.",
       "group": "tasks",
       "readOnly": false,
       "destructive": true,
@@ -1711,12 +1908,13 @@
           "action": "edit"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "tasks_restore",
       "title": "Restore task",
-      "summary": "Restore a soft-deleted task from the recycle bin.",
+      "summary": "Restores a task from the recycle bin.",
       "group": "tasks",
       "readOnly": false,
       "destructive": false,
@@ -1724,16 +1922,17 @@
       "needsConfirmation": false,
       "needsAdmin": true,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "tasks_update",
       "title": "Update task",
-      "summary": "Update fields on a task.",
+      "summary": "Overwrites the fields passed on a task.",
       "group": "tasks",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [
@@ -1742,272 +1941,209 @@
           "action": "edit"
         }
       ],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "timelog_add_expense",
       "title": "Add expense",
-      "summary": "Add an expense for the signed-in user, optionally attached to a project.",
+      "summary": "Adds an expense for the signed-in user, optionally on a project.",
       "group": "timelog",
       "readOnly": false,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "time",
-          "action": "create"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "timelog_approve_expense",
       "title": "Approve expense",
-      "summary": "Approve an expense.",
+      "summary": "Approves a SUBMITTED expense that the signed-in user approves in the app (admin, department manager or the step's approver).",
       "group": "timelog",
       "readOnly": false,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "time",
-          "action": "approve"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "timelog_approve_time",
       "title": "Approve time entry",
-      "summary": "Approve a time entry.",
+      "summary": "Approves a SUBMITTED time entry that the signed-in user approves in the app (admin, department manager or the step's approver).",
       "group": "timelog",
       "readOnly": false,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "time",
-          "action": "approve"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "timelog_delete_entry",
-      "title": "Delete time entry",
-      "summary": "PERMANENTLY delete one or more time entries.",
+      "title": "Delete time entries",
+      "summary": "Permanently deletes one or more time entries (time_entry_ids for a batch).",
       "group": "timelog",
       "readOnly": false,
       "destructive": true,
       "deletion": "permanent",
       "needsConfirmation": true,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "time",
-          "action": "delete"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "timelog_delete_expense",
-      "title": "Delete expense",
-      "summary": "PERMANENTLY delete one or more expenses.",
+      "title": "Delete expenses",
+      "summary": "Permanently deletes one or more expenses (expense_ids for a batch).",
       "group": "timelog",
       "readOnly": false,
       "destructive": true,
       "deletion": "permanent",
       "needsConfirmation": true,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "time",
-          "action": "delete"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "timelog_get_activity_types",
-      "title": "Get activity types",
-      "summary": "List activity types available in the signed-in user's workspace for non-billable time logging.",
+      "title": "List internal activities",
+      "summary": "Lists the workspace's internal activities (activity types) used for time without a project, expenses and manual bookings.",
       "group": "timelog",
       "readOnly": true,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "time",
-          "action": "view"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "timelog_get_entries",
-      "title": "Get time entries",
-      "summary": "List time entries (RLS-scoped), each with the employee's name and the project's title (null when the entry has no project or the project is in the recycle bin).",
+      "title": "List time entries",
+      "summary": "Lists the time entries the signed-in user sees in the app: own, departments managed, approval flow, own projects, or all for admins.",
       "group": "timelog",
       "readOnly": true,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "time",
-          "action": "view"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "timelog_get_expenses",
-      "title": "Get expenses",
-      "summary": "List expenses.",
+      "title": "List expenses",
+      "summary": "Lists the expenses the signed-in user sees in the app: own, departments managed, approval flow, own projects, or all for admins.",
       "group": "timelog",
       "readOnly": true,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "time",
-          "action": "view"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "timelog_get_loggable_projects",
-      "title": "Get projects I can log time on",
-      "summary": "List only projects where the signed-in user is assigned as a team member or project manager and can log project time.",
+      "title": "List projects I can register time on",
+      "summary": "Lists the projects where the signed-in user is on the team and can register project time, each with the tasks time can be registered on (tasks: id, title, status).",
       "group": "timelog",
       "readOnly": true,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "time",
-          "action": "view"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "timelog_log_time",
-      "title": "Log time",
-      "summary": "Log a time entry for the signed-in user, or for another employee via employee_id (requires time approval rights).",
+      "title": "Register time",
+      "summary": "Registers a time entry for the signed-in user, or for another employee via employee_id (admins only, as in the app).",
       "group": "timelog",
       "readOnly": false,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "time",
-          "action": "create"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "timelog_recalculate_cost",
-      "title": "Repair 0-cost time entries",
-      "summary": "Repair time entries whose historical_cost_price_per_hour was stamped as 0 because the employee had no salary data when the time was logged.",
+      "title": "Fill in missing time costs",
+      "summary": "Sets the cost price on time entries whose historical_cost_price_per_hour is 0 or empty, using the employee's cost price on the entry's date.",
       "group": "timelog",
       "readOnly": false,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
-      "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "time",
-          "action": "approve"
-        }
-      ],
-      "dynamicPermission": null
+      "needsAdmin": true,
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "timelog_update_entry",
       "title": "Update time entry",
-      "summary": "Update fields on a draft/rejected time entry.",
+      "summary": "Overwrites the fields passed on a DRAFT or REJECTED time entry.",
       "group": "timelog",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "time",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
+      "permissions": [],
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "timelog_update_expense",
       "title": "Update expense",
-      "summary": "Update an expense.",
+      "summary": "Overwrites the fields passed on an expense: own, or anyone's for an admin.",
       "group": "timelog",
       "readOnly": false,
-      "destructive": false,
-      "deletion": null,
-      "needsConfirmation": false,
-      "needsAdmin": false,
-      "permissions": [
-        {
-          "feature": "time",
-          "action": "edit"
-        }
-      ],
-      "dynamicPermission": null
-    },
-    {
-      "name": "tool_invoke",
-      "title": "Invoke tool by name",
-      "summary": "Invoke a Sunago Matrix MCP tool by its exact name with a JSON arguments object.",
-      "group": "tool",
-      "readOnly": false,
-      "destructive": false,
-      "deletion": null,
+      "destructive": true,
+      "deletion": "other",
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
-      "name": "tool_search",
-      "title": "Search tools",
-      "summary": "Search available Sunago Matrix MCP tools by keyword.",
-      "group": "tool",
+      "name": "timeoff_get",
+      "title": "List time off",
+      "summary": "Lists one employee's time off requests (default: the signed-in user), newest first, with the time off types of the workspace and the employee's balances today.",
+      "group": "timeoff",
       "readOnly": true,
       "destructive": false,
       "deletion": null,
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     },
     {
       "name": "whoami",
-      "title": "Who am I",
-      "summary": "Return the identity of the currently authenticated Sunago Matrix user (auth id, email, employee id, workspace, and feature permissions).",
+      "title": "Show my Matrix identity",
+      "summary": "Returns the signed-in Matrix user: auth id, email, employee id, workspace, role and feature permissions.",
       "group": "whoami",
       "readOnly": true,
       "destructive": false,
@@ -2015,7 +2151,8 @@
       "needsConfirmation": false,
       "needsAdmin": false,
       "permissions": [],
-      "dynamicPermission": null
+      "dynamicPermission": null,
+      "projectRights": []
     }
   ]
 }

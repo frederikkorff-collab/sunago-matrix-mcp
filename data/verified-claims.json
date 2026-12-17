@@ -42,27 +42,27 @@
       "pass": true
     },
     {
-      "claim": "105 tools",
+      "claim": "106 tools",
       "evidence": "generated from tools/list",
       "pass": true
     },
     {
-      "claim": "31 of them only read",
+      "claim": "33 of them only read",
       "evidence": "readOnlyHint from tools/list",
       "pass": true
     },
     {
-      "claim": "74 can write",
+      "claim": "73 can write",
       "evidence": "readOnlyHint from tools/list",
       "pass": true
     },
     {
-      "claim": "Four named prompts: what is waiting on me, project status, log time, ready to invoice",
+      "claim": "Four named prompts: what is waiting on me, project status, register time, ready to invoice",
       "evidence": "src/lib/mcp/prompts.ts",
       "pass": true
     },
     {
-      "claim": "Each tool checks the same feature permission the Matrix interface checks",
+      "claim": "Each tool checks the same permissions the Matrix interface checks",
       "evidence": "_shared.ts requirePermission calls the check_user_permission RPC",
       "pass": true
     },
@@ -72,13 +72,23 @@
       "pass": true
     },
     {
-      "claim": "4 tools read financial data behind finance.view",
-      "evidence": "requirePermission(supabase, 'finance', 'view', ...) in projects.ts",
+      "claim": "1 tool needs a finance permission: projects_delete_billing_milestone (finance.edit)",
+      "evidence": "requirePermission(supabase, 'finance', ...) in src/lib/mcp/tools",
       "pass": true
     },
     {
-      "claim": "4 tools write behind finance.create or finance.edit",
-      "evidence": "requirePermission(supabase, 'finance', 'create'|'edit', ...) in projects.ts",
+      "claim": "7 tools read project money, such as finance, prices and the billing plan, and need Money in the role's project rights",
+      "evidence": "every read with a money requirement has exactly [money.view] (requireProjectPart 'finance' or requirePlanProject)",
+      "pass": true
+    },
+    {
+      "claim": "15 tools change project money and need Money or Create and manage projects",
+      "evidence": "each write has a requirement whose only alternatives are manage, money.view or money.edit",
+      "pass": true
+    },
+    {
+      "claim": "Money in the Projects right is what the app checks too",
+      "evidence": "requireProjectPart reads public.project_view, as useProjectView.ts does, and requireProjectRight reads public.project_rights_mine, which public.project_rights (useProjectView.ts) is built on",
       "pass": true
     },
     {
@@ -122,13 +132,13 @@
       "pass": true
     },
     {
-      "claim": "The derived cost per hour is returned per named employee by reports_get, behind reports.view",
-      "evidence": "reports.ts selects cost_price_per_hour and returns cost_per_hour on each row",
+      "claim": "reports_get (kind employee_utilization, behind reports.view) returns the cost per hour derived from salary per named employee, and null for employees whose cost price the caller's role may not see",
+      "evidence": "reports.ts requires reports.view, reads report_cost_prices, and returns employee_name with cost_per_hour null when the price is hidden",
       "pass": true
     },
     {
-      "claim": "The derived cost per hour is returned per named employee by timelog_recalculate_cost, behind time.approve",
-      "evidence": "timelog.ts builds perEmployee rows carrying rate, after requiring time.approve",
+      "claim": "timelog_recalculate_cost is admin only, and shows per named employee the cost prices it would apply and how many entries each touches",
+      "evidence": "timelog.ts calls requireAdmin in the handler and pushes perEmployee rows with full_name, rates and entries",
       "pass": true
     },
     {
@@ -137,8 +147,8 @@
       "pass": true
     },
     {
-      "claim": "hr_update_employee can grant or remove workspace administrator rights, behind hr.edit",
-      "evidence": "hr.ts declares is_admin on the input schema and gates on hr.edit",
+      "claim": "hr_update_employee changes a role, and with it administrator rights, only for workspace admins",
+      "evidence": "hr.ts lists role among the admin-only fields, refuses them for non-admins, and takes no is_admin input",
       "pass": true
     },
     {
@@ -162,7 +172,7 @@
       "pass": true
     },
     {
-      "claim": "10 tools require a human-supplied confirmation phrase",
+      "claim": "13 tools require a human-supplied confirmation phrase",
       "evidence": "requireConfirmation in the handler",
       "pass": true
     },
@@ -172,8 +182,8 @@
       "pass": true
     },
     {
-      "claim": "12 tools are restricted to workspace admins",
-      "evidence": "requireAdmin in the handler or in the factory that builds it",
+      "claim": "13 tools are restricted to workspace admins",
+      "evidence": "requireAdmin in the handler or in the factory that builds it, read into the page data; every soft delete and timelog_recalculate_cost among them",
       "pass": true
     },
     {
@@ -193,7 +203,7 @@
     },
     {
       "claim": "Every tool runs through that wrapper, so none can ship without an audit row",
-      "evidence": "every module under tools/ imports defineTool from ./_reporting",
+      "evidence": "only _reporting.ts declares defineTool, _shared.ts re-exports that same one, and every module under tools/ that defines a tool imports it from one of the two (helper modules without tools, such as billingPlanSave.ts, are not tool modules)",
       "pass": true
     },
     {

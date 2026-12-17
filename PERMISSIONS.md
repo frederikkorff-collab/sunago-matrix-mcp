@@ -10,14 +10,15 @@ own tool definitions and from the permission gate each handler runs before it ac
 
 | | |
 | --- | --- |
-| Tools | 105 |
-| Read-only | 31 |
-| Can write | 74 |
-| Behind a `finance` permission | 8 (4 read, 4 write) |
+| Tools | 106 |
+| Read-only | 33 |
+| Can write | 73 |
+| Read or change project money | 22 (7 read, 15 change) |
+| Behind a `finance` permission | 1 |
 | Delete, recoverable for 30 days | 5 |
 | Delete, permanent | 13 |
-| Require a human-supplied confirmation phrase | 10 |
-| Restricted to workspace admins | 12 |
+| Require a human-supplied confirmation phrase | 13 |
+| Restricted to workspace admins | 13 |
 | Rate limit | 120 writes per minute per user |
 
 ## 1. Every call runs as you
@@ -34,8 +35,9 @@ The consequences are worth stating plainly:
 - An assistant connected as you can reach exactly the workspace you belong to, and no other.
 - It cannot do anything your own account cannot already do in the Matrix interface. There is no
   administrative path through the server that bypasses your permissions. That is not the same as
-  saying it can do nothing privileged: if your account holds `hr.edit`, it can grant workspace
-  administrator rights, which is covered under section 3.
+  saying it can do nothing privileged: an assistant connected as a workspace admin can do what an
+  admin can, including changing a role and with it administrator rights, which is covered under
+  section 3.
 - Revoking your Matrix access revokes the assistant's, because they are the same access.
 - Clearing the client's stored credentials ends the connection immediately.
 
@@ -44,16 +46,14 @@ Authorisation is entirely the row-level security and the permission checks descr
 
 ## 2. Your existing permissions still apply
 
-Matrix has a feature permission system that an admin manages: `crm.view`, `projects.edit`,
-`finance.view` and so on. Every tool checks the same permission the Matrix interface checks,
-before it does anything.
+Matrix has two kinds of permission that an admin manages in Settings > Roles and permissions.
+Every tool checks the same ones the Matrix interface checks, before it does anything.
 
-If you do not hold the permission, the tool refuses with a message naming exactly what is
-missing:
+The first kind is the feature permission: `crm.view`, `tasks.edit` and so on. If you do not hold
+it, the tool refuses with a message naming exactly what is missing:
 
 ```
-You don't have access to Finance in Matrix (missing 'finance.view' permission).
-Ask an admin to grant it.
+You don't have access to CRM in Matrix (missing 'crm.view' permission). Ask an admin to grant it.
 ```
 
 That message is designed to be relayed to you verbatim, so a refusal tells you what to ask for
@@ -63,47 +63,71 @@ rather than looking like a broken integration.
 | --- | --- | --- |
 | Contracts | `contracts.view` | `contracts.create`, `contracts.edit` |
 | CRM | `crm.view` | `crm.create`, `crm.edit` |
-| Finance | `finance.view` | `finance.create`, `finance.edit` |
-| HR | `hr.view` | `hr.create`, `hr.edit` |
-| Projects | `projects.view` | `projects.create`, `projects.edit` |
+| Finance | none | `finance.edit` (one tool) |
+| HR | `hr.view` | none |
+| Projects | `projects.view` | the Projects right of your role, below |
 | Proposals | `offers.view` | read-only through MCP |
-| Reports | `reports.view` | read-only through MCP |
+| Reports | `reports.view` (and `crm.view` for the pipeline report) | read-only through MCP |
 | Resource planning | `resources.view` | `resources.create`, `resources.edit`, `resources.delete` |
 | Risks | `risks.view` | `risks.create`, `risks.edit`, `risks.delete` |
 | Tasks | `tasks.view` | `tasks.create`, `tasks.edit` |
-| Time and expenses | `time.view` | `time.create`, `time.edit`, `time.delete`, `time.approve` |
+
+The second kind is the Projects right of your role, set under Project management. Most project
+tools check it instead of a feature permission: `projects_create` needs Create and manage
+projects, and the tools that change one part of a project need that part at Edit, for example Team
+or Documents. 31 tools check it, and [TOOLS.md](TOOLS.md) lists the requirement next to each one.
+A workspace admin passes all of them, as in the app.
 
 Notes are checked against whatever they hang off: a note on a deal needs the CRM permission, a
 note on a task needs the task permission.
 
-A handful of tools list no feature permission because they act only on the caller's own records
-(`whoami`, your own notifications) or are pure metadata (`tool_search`). Row-level security is
-what constrains those.
+Some tools list no feature permission and no project right. The handler checks nothing of its own
+for them: the database applies row-level security and the app's own rules as you, so a tool
+reaches what you can reach in Matrix. This covers time and expenses, `whoami`, `approvals_get`,
+`timeoff_get`, your own notifications, HR add and update, and the deletes and restores that are
+admin only.
 
-## 3. Financial data: read is not write
+## 3. Project money: read is not write
 
-Money is gated separately from everything else, and reading it is a different permission from
-changing it. Eight of the 105 tools touch financial data at all.
+Money in a project is a right of your role, not a feature permission. It is the Money option in
+Settings > Roles and permissions > Project management, and reading it is a different level from
+changing it. 22 of the 106 tools read or change project money: 7 read, 15 change. Money at View
+or more reads. Changing needs Money, or Create and manage projects, as the Needs column shows.
 
-### The four that read, behind `finance.view`
+### The 7 that read
 
-| Tool | What it returns |
-| --- | --- |
-| `projects_get_financials` | Budget, spent to date, forecast at completion, revenue, profit and loss, forecast margin, for one project |
-| `projects_get_finance` | The project finance snapshots, newest first |
-| `projects_get_invoicing` | A project's invoicing settings |
-| `projects_get_billing_plan` | The fixed-fee milestone plan a project is invoiced against |
+| Tool | What it returns | Needs |
+| --- | --- | --- |
+| `projects_get_billing_plan` | Lists the billing milestones (instalment plan) of a fixed-price project. | Money at View or more and `projects.view` |
+| `projects_get_external_services` | Lists a project's external and subcontractor service lines with budgeted and adjusted cost and markup. | Money at View or more and `projects.view` |
+| `projects_get_finance` | Lists stored project finance snapshots, newest first. | Money at View or more |
+| `projects_get_financials` | Returns one project's finances: budget, spent to date, expected cost at completion, revenue, profit and forecast margin. | Money at View or more |
+| `projects_get_invoicing` | Returns a project's invoicing settings, or null when the project has none yet. | Money at View or more and `projects.view` |
+| `projects_get_materials` | Lists a project's material lines with markup and billable flags. | Money at View or more and `projects.view` |
+| `projects_get_pricing_groups` | Lists a project's price groups with their hourly rates and the employees in each. | Money at View or more and `projects.view` |
 
-### The four that write, behind `finance.create` or `finance.edit`
+### The 15 that change
 
-| Tool | What it changes |
-| --- | --- |
-| `projects_create_billing_milestone` | Adds a fixed-fee billing milestone to a project's billing plan |
-| `projects_update_billing_milestone` | Updates one |
-| `projects_delete_billing_milestone` | Deletes one, permanently, and only with a confirmation phrase |
-| `projects_update_invoicing` | Billing model, currency, VAT rate, payment terms, invoice frequency, expense markup, approval type |
+| Tool | What it changes | Needs |
+| --- | --- | --- |
+| `projects_assign_pricing_group` | Puts a project employee in a price group. | (Create and manage projects or Team at Edit) and Money at View or more |
+| `projects_create_billing_milestone` | Adds a milestone to a fixed-price project's billing plan: trigger_type sets when it is invoiced, amount_type and amount_value how much. | Money at View or more and `projects.view` |
+| `projects_create_external_service` | Adds an external or subcontractor service line to a project. | (Create and manage projects or Money at Edit) and Money at View or more |
+| `projects_create_material` | Adds a material line to a project. | (Create and manage projects or Money at Edit) and Money at View or more |
+| `projects_create_pricing_group` | Adds a price group to a project, for example 'Senior consultant' at 1450 an hour. | (Create and manage projects or Money at Edit) and Money at View or more |
+| `projects_delete_billing_milestone` | Permanently deletes a billing milestone on a fixed-price project. | Money at View or more and `finance.edit` |
+| `projects_delete_external_service` | Permanently deletes an external or subcontractor service line from a project, lowering its external cost. | Create and manage projects or Money at Edit |
+| `projects_delete_material` | Permanently deletes a material line from a project, lowering its material cost. | Create and manage projects or Money at Edit |
+| `projects_delete_pricing_group` | Permanently deletes a price group from a project. | (Create and manage projects or Money at Edit) and Money at View or more |
+| `projects_unassign_pricing_group` | Takes a project employee out of their price group, keeping them on the project. | (Create and manage projects or Team at Edit) and Money at View or more |
+| `projects_update_billing_milestone` | Overwrites the trigger, date or amount of a pending billing milestone. | Money at View or more and `projects.view` |
+| `projects_update_external_service` | Overwrites the fields passed on an external or subcontractor service line. | (Create and manage projects or Money at Edit) and Money at View or more |
+| `projects_update_invoicing` | Creates or overwrites a project's invoicing settings. | Money at View or more and `projects.view` |
+| `projects_update_material` | Overwrites the fields passed on a material line. | (Create and manage projects or Money at Edit) and Money at View or more |
+| `projects_update_pricing_group` | Overwrites a price group's name or hourly rate. | (Create and manage projects or Money at Edit) and Money at View or more |
 
-That is the entire financial write surface.
+One of them also needs a finance permission: `projects_delete_billing_milestone` needs
+`finance.edit` as well as Money.
 
 ### What no tool on the server can do
 
@@ -127,33 +151,29 @@ That is the entire financial write surface.
 
 ### The widest thing on this page
 
-`hr_update_employee` can set `is_admin`, behind `hr.edit`. Administrator rights are what
-control deletion and the recycle bin, so an assistant connected as someone who can edit HR can
-grant or remove them. This is the same authority that person already has in the Matrix interface,
-not a new one, and it was a deliberate decision that HR access is a sufficient bar for it. If it
-is more than you want an assistant able to do, withhold `hr.edit` from the accounts you connect.
-`hr_update_employee` says so in its own description, so a well-behaved agent will tell you before
-it acts.
+`hr_update_employee` changes a role, and a role marked as admin gives administrator rights.
+Administrator rights are what control deletion and the recycle bin. Role, email, first name and
+last name are admin-only fields: for anyone who is not a workspace admin the tool refuses them. So
+an assistant connected as a workspace admin can grant or remove administrator rights, and an
+assistant connected as anyone else cannot. This is the same authority that person already has in
+the Matrix interface, not a new one. If it is more than you want an assistant able to do, connect
+it with an account that is not a workspace admin.
 
-### Where a cost per hour does show up
+### Where a cost per hour shows up
 
-Salary itself is never exposed. The cost per hour derived from it is, in exactly two places, and
-in both to a caller who already sees the same figure in Matrix:
+Salary itself is never exposed. The cost per hour derived from it appears in two places:
 
-| Tool | Permission | What it returns |
+| Tool | Who can call it | What it returns |
 | --- | --- | --- |
-| `reports_get` with `kind: employee_utilization` | `reports.view` | A cost per hour per named employee, and the monetary value of any utilisation shortfall. That is what the report is for. |
-| `timelog_recalculate_cost` | `time.approve` | The rate it would stamp, per named employee, alongside how many entries it would touch. |
-
-`projects_get_financials` and `projects_get_finance` return aggregates and carry no per-person
-rate. Nothing else on the server returns one, and nothing writes one.
+| `reports_get` with `kind: employee_utilization` | `reports.view` | A cost per hour per named employee, and the monetary value of any utilisation shortfall. Both are null for employees whose cost price your role may not see in Matrix. |
+| `timelog_recalculate_cost` | Workspace admins only | The cost prices it would apply, per named employee, with how many entries each would touch. |
 
 ### One write that looks larger than it is
 
-`timelog_recalculate_cost` repairs time entries that were stamped with a zero cost rate because
-the employee had no salary data when the time was logged. It re-stamps them from the employee's
-current rate. Three things bound it: it never overwrites an entry that already carries a real
-rate, it requires `time.approve`, and it runs as a preview unless it is explicitly passed
+`timelog_recalculate_cost` fills in the cost price on time entries where it is 0 or empty, using
+the employee's cost price on the entry's date. Four things bound it: it never changes an entry
+that already carries a rate, it leaves entries that are invoiced or in a pay period sent to
+payroll as they are, it is admin only, and it runs as a preview unless it is explicitly passed
 `dry_run: false`.
 
 ## 4. Deletion works two different ways
@@ -168,8 +188,9 @@ being deleted.
 These soft-delete. The record moves to the recycle bin for 30 days and can be restored with the
 matching `_restore` tool, and deleting a project takes its tasks with it. Only a workspace admin
 can call any of them, regardless of what other permissions they hold. The same is true of the
-five restore tools and of `list_trash`, which is why twelve tools in all are admin-gated rather
-than the five listed here.
+five restore tools and of `list_trash`. Together with `crm_delete_followup` and
+`timelog_recalculate_cost`, which are also admin only, that makes thirteen tools in all that are
+admin-gated rather than the five listed here.
 
 ### Permanent (13 tools)
 
@@ -179,9 +200,9 @@ than the five listed here.
 `projects_delete_risk`, `resources_delete_allocation`, `tasks_remove_dependency`,
 `timelog_delete_entry`, `timelog_delete_expense`
 
-These are line items on a project, and your own notes and notifications. They do not go to the
-recycle bin. Ten of the thirteen refuse to run until a human supplies an exact confirmation
-phrase:
+These are line items on a project, follow-ups, bookings, task dependencies, time entries and
+expenses, and your own notes and notifications. They do not go to the recycle bin. All thirteen
+refuse to run until a human supplies an exact confirmation phrase:
 
 ```
 Destructive action requires explicit user confirmation.
@@ -194,19 +215,18 @@ then call this tool again with:
 Never fill these in on your own - the human must supply them.
 ```
 
-The three that do not carry a confirmation phrase are `projects_delete_document`,
-`projects_delete_material` and `projects_delete_external_service`. All three still require
-`projects.edit`.
-
-One of the ten is conditional rather than absolute: `notifications_delete` asks for a phrase when
-several notifications are being deleted at once, and not when a single one is deleted by its id.
+One of the thirteen is conditional rather than absolute: `notifications_delete` asks for a phrase
+when several notifications are being deleted at once, and not when a single one is deleted by its
+id.
 
 `notes_delete` and `notifications_delete` only reach your own records.
 
-### Neither
+### Overwrites, which are not deletes
 
-`projects_remove_team_member` takes an employee off a project's team. It is flagged destructive
-because it unlinks something, but nothing is deleted.
+23 more tools are flagged destructive: the update tools, which overwrite the fields they are
+given, and tools such as `projects_remove_team_member`, `projects_assign_pricing_group` and
+`projects_unassign_pricing_group`, which unlink something. The flag lets a client ask before
+running them. Nothing is deleted by them.
 
 ## 5. Everything is recorded
 
@@ -214,7 +234,7 @@ Every write leaves a row in an audit trail carrying the tool name, the caller, a
 **as the server resolved them**. That last part matters: because tools accept names in place of
 ids, the trail records the record the call actually hit rather than the word the agent typed.
 
-The trail is written by the wrapper that all 105 tools run through, not by each tool
+The trail is written by the wrapper that all 106 tools run through, not by each tool
 individually, so a tool cannot be added without being covered by it.
 
 The same trail is the rate limiter. Writes are capped at 120 per minute per user, measured on the
